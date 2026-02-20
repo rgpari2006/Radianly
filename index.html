@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Radianly - Smart Usage. Safer Exposure.</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Markdown Parser for AI responses -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #ffffff;
+            color: #1f2937;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Custom Leaf Button Styling */
+        .leaf-btn {
+            width: 100%;
+            max-width: 240px; /* Responsive max width */
+            height: 56px; /* Slightly taller for mobile touch */
+            border-radius: 30px; 
+            background: linear-gradient(135deg, #4ade80 0%, #16a34a 100%);
+            color: white;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            box-shadow: 0 10px 20px -5px rgba(22, 163, 74, 0.4);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            font-size: 1.05rem;
+        }
+
+        .leaf-btn:hover {
+            transform: scale(1.02); 
+            box-shadow: 0 15px 25px -5px rgba(22, 163, 74, 0.5);
+        }
+
+        /* Page Transition Animations */
+        .page-section {
+            display: none;
+            opacity: 0;
+            transform: scale(0.98);
+            transition: opacity 0.4s ease, transform 0.4s ease;
+            width: 100%;
+        }
+
+        .page-section.active {
+            display: flex;
+            flex-direction: column;
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* Circular Meter Styles - Responsive Scale */
+        .meter-container {
+            width: 280px;
+            height: 280px;
+        }
+        
+        @media (max-width: 360px) {
+            .meter-container {
+                width: 240px;
+                height: 240px;
+            }
+        }
+
+        .meter-circle {
+            transition: stroke-dashoffset 1.5s ease-in-out, stroke 0.5s ease;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+
+        /* Eco Inputs */
+        .eco-input {
+            width: 100%;
+            padding: 1rem 1.2rem;
+            border-radius: 16px;
+            border: 2px solid #e5e7eb;
+            background-color: #f9fafb;
+            transition: all 0.3s;
+            outline: none;
+            font-size: 1rem; /* Prevent zoom on mobile inputs */
+        }
+
+        .eco-input:focus {
+            border-color: #4ade80;
+            background-color: #fff;
+            box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.1);
+        }
+
+        /* AI Floating Button */
+        .ai-float {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: white;
+            padding: 12px 16px;
+            border-radius: 50px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+            border: 1px solid #dcfce7;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 50;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+
+        .ai-float:active {
+            transform: scale(0.95);
+        }
+
+        /* Chat Modal Styles - Mobile First */
+        #chatModal {
+            position: fixed;
+            z-index: 100;
+            display: none;
+            flex-direction: column;
+            background: white;
+            box-shadow: 0 0 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+            transition: opacity 0.3s, transform 0.3s;
+            
+            /* Mobile Default */
+            bottom: 0;
+            right: 0;
+            width: 100%;
+            height: 85vh;
+            border-top-left-radius: 24px;
+            border-top-right-radius: 24px;
+            border-bottom-left-radius: 0;
+            border-bottom-right-radius: 0;
+            transform: translateY(100%);
+        }
+
+        /* Laptop/Desktop Override */
+        @media (min-width: 768px) {
+            #chatModal {
+                bottom: 100px;
+                right: 30px;
+                width: 380px;
+                height: 550px;
+                border-radius: 24px;
+                transform: translateY(20px);
+                border: 1px solid #e5e7eb;
+            }
+        }
+
+        #chatModal.open {
+            display: flex;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .chat-messages {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f9fafb;
+            overscroll-behavior: contain;
+        }
+
+        .chat-bubble {
+            max-width: 85%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            margin-bottom: 12px;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .chat-bubble.user {
+            background-color: #4ade80;
+            color: white;
+            align-self: flex-end;
+            margin-left: auto;
+            border-bottom-right-radius: 4px;
+        }
+
+        .chat-bubble.bot {
+            background-color: white;
+            color: #374151;
+            border: 1px solid #e5e7eb;
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+        }
+
+        /* Responsive Premium Card */
+        .premium-card {
+            width: 100%;
+            max-width: 380px; /* Limits width on desktop */
+            transition: transform 0.3s ease, border-color 0.3s ease;
+        }
+        
+        .premium-card:hover {
+            transform: translateY(-5px);
+            border-color: #4ade80;
+        }
+
+        /* Loading Dots */
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 12px 16px;
+            background: white;
+            border-radius: 16px;
+            width: fit-content;
+            margin-bottom: 10px;
+            border: 1px solid #e5e7eb;
+        }
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background: #cbd5e1;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+        
+        /* Mobile Navbar Adjustment */
+        .nav-container {
+            backdrop-filter: blur(10px);
+            background: rgba(255,255,255,0.9);
+            position: sticky;
+            top: 0;
+            z-index: 40;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-white">
+
+    <!-- Sticky Navbar -->
+    <header class="nav-container border-b border-gray-100/50">
+        <nav class="w-full max-w-[1200px] mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-2" onclick="window.location.reload()">
+                <i data-lucide="leaf" class="text-green-600 w-7 h-7"></i>
+                <span class="text-xl md:text-2xl font-bold tracking-tight text-gray-800">Radianly</span>
+            </div>
+            <div class="hidden md:block text-xs md:text-sm font-medium text-green-700 bg-green-50 px-4 py-2 rounded-full">
+                Smart Usage. Safer Exposure.
+            </div>
+        </nav>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow w-full max-w-[1200px] mx-auto px-4 py-6 md:py-10 relative flex flex-col items-center">
+
+        <!-- PAGE 1: Welcome -->
+        <section id="page-1" class="page-section active justify-center items-center min-h-[75vh]">
+            <div class="bg-gradient-to-br from-green-50 to-white p-6 md:p-12 rounded-[32px] shadow-sm w-full max-w-2xl text-center border border-green-100 mx-auto">
+                <div class="inline-flex items-center justify-center w-14 h-14 md:w-16 md:h-16 rounded-full bg-green-100 text-green-600 mb-6">
+                    <i data-lucide="shield-check" class="w-7 h-7 md:w-8 md:h-8"></i>
+                </div>
+                <h1 class="text-3xl md:text-5xl font-bold text-gray-800 mb-4 leading-tight">Smart Usage.<br><span class="text-green-500">Safer Exposure.</span></h1>
+                <p class="text-gray-500 text-base md:text-lg mb-8 max-w-md mx-auto leading-relaxed">Calculate your Bluetooth exposure score instantly and build healthier digital habits.</p>
+                
+                <div class="max-w-xs mx-auto space-y-6 w-full">
+                    <div class="text-left w-full">
+                        <label class="block text-sm font-medium text-gray-700 mb-2 ml-1">What should we call you?</label>
+                        <input type="text" id="userName" class="eco-input" placeholder="Enter your name">
+                        <p id="nameError" class="text-red-500 text-xs ml-2 mt-1 hidden">Please enter your name</p>
+                    </div>
+                    
+                    <div class="flex justify-center w-full">
+                        <button onclick="goToPage(2)" class="leaf-btn w-full">
+                            Get Started <i data-lucide="arrow-right" class="ml-2 w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PAGE 2: Device Input -->
+        <section id="page-2" class="page-section items-center min-h-[70vh]">
+            <div class="w-full max-w-4xl text-center mb-6 md:mb-10 mt-4">
+                <h2 class="text-2xl md:text-3xl font-bold text-gray-800">Device Details</h2>
+                <p class="text-gray-500 mt-2 text-sm md:text-base">Tell us about the device you use.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-4xl px-2">
+                <!-- Manual Entry Card -->
+                <div class="bg-white p-6 md:p-8 rounded-[24px] shadow-lg border border-gray-100 flex flex-col gap-6">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2 ml-1">Device Name</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="deviceName" class="eco-input flex-grow" placeholder="e.g., My AirPods Pro">
+                            <button onclick="autoFillDeviceSpecs()" id="autoFillBtn" class="bg-green-100 text-green-700 px-4 rounded-xl hover:bg-green-200 transition text-sm font-medium whitespace-nowrap flex items-center gap-1 shadow-sm">
+                                ✨ Auto-fill
+                            </button>
+                        </div>
+                        <p id="autoFillMsg" class="text-xs mt-2 ml-1 hidden"></p>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2 ml-1">Device Type</label>
+                        <div class="relative">
+                            <select id="deviceType" class="eco-input appearance-none cursor-pointer">
+                                <option value="" disabled selected>Select Type</option>
+                                <option value="Headphones">Headphones</option>
+                                <option value="Earbuds">Earbuds / TWS</option>
+                                <option value="Smartwatch">Smartwatch</option>
+                                <option value="Speaker">Bluetooth Speaker</option>
+                                <option value="Other">Other</option>
+                            </select>
+                            <i data-lucide="chevron-down" class="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bluetooth Class Card -->
+                <div class="bg-green-50 p-6 md:p-8 rounded-[24px] border border-green-100 flex flex-col gap-6 justify-center">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2 ml-1">Bluetooth Class</label>
+                        <div class="relative">
+                            <select id="btClass" class="eco-input appearance-none cursor-pointer bg-white">
+                                <option value="" disabled selected>Select Class</option>
+                                <option value="1">Class 1 (Long Range - 100mW)</option>
+                                <option value="2">Class 2 (Standard - 2.5mW)</option>
+                                <option value="3">Class 3 (Short Range - 1mW)</option>
+                            </select>
+                            <i data-lucide="chevron-down" class="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none"></i>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-3 ml-1 leading-relaxed">Most modern earbuds are Class 2 (Standard) or Class 1 (Long Range).</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-8 md:mt-12 w-full flex justify-center">
+                 <button onclick="goToPage(3)" class="leaf-btn">
+                    Next Step <i data-lucide="arrow-right" class="ml-2 w-5 h-5"></i>
+                </button>
+            </div>
+            <p id="page2Error" class="text-red-500 mt-4 hidden text-sm font-medium">Please fill in all fields.</p>
+        </section>
+
+        <!-- PAGE 3: Exposure Calculator Inputs -->
+        <section id="page-3" class="page-section items-center min-h-[70vh]">
+            <div class="w-full max-w-4xl text-center mb-6 md:mb-10 mt-4">
+                <h2 class="text-2xl md:text-3xl font-bold text-gray-800">Usage Data</h2>
+                <p class="text-gray-500 mt-2 text-sm md:text-base">Enter details for accurate calculation.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 w-full max-w-5xl px-2">
+                <!-- Input 1 -->
+                <div class="bg-white p-5 md:p-6 rounded-[24px] shadow-md border border-gray-100 text-left">
+                    <div class="flex items-center gap-2 mb-3">
+                        <div class="bg-blue-100 p-2 rounded-lg text-blue-600"><i data-lucide="zap" class="w-5 h-5"></i></div>
+                        <h3 class="font-semibold text-gray-800">Signal Power</h3>
+                    </div>
+                    <label class="block text-xs text-gray-500 mb-1">Bluetooth Power (dBm)</label>
+                    <input type="number" id="btPower" class="eco-input" placeholder="e.g. 4" inputmode="decimal">
+                    <p class="text-[10px] text-gray-400 mt-2">Typical: Earbuds (4-10), Watch (0-4)</p>
+                </div>
+
+                <!-- Input 2 -->
+                <div class="bg-white p-5 md:p-6 rounded-[24px] shadow-md border border-gray-100 text-left">
+                    <div class="flex items-center gap-2 mb-3">
+                        <div class="bg-orange-100 p-2 rounded-lg text-orange-600"><i data-lucide="clock" class="w-5 h-5"></i></div>
+                        <h3 class="font-semibold text-gray-800">Daily Usage</h3>
+                    </div>
+                    <label class="block text-xs text-gray-500 mb-1">Avg Usage Per Day (Hours)</label>
+                    <input type="number" id="avgUsage" class="eco-input" placeholder="e.g. 3.5" inputmode="decimal">
+                </div>
+
+                <!-- Input 3 -->
+                <div class="bg-white p-5 md:p-6 rounded-[24px] shadow-md border border-gray-100 text-left">
+                    <div class="flex items-center gap-2 mb-3">
+                        <div class="bg-purple-100 p-2 rounded-lg text-purple-600"><i data-lucide="ruler" class="w-5 h-5"></i></div>
+                        <h3 class="font-semibold text-gray-800">Proximity</h3>
+                    </div>
+                    <label class="block text-xs text-gray-500 mb-1">Distance from Body (cm)</label>
+                    <input type="number" id="distance" class="eco-input" placeholder="e.g. 1" inputmode="decimal">
+                    <p class="text-[10px] text-gray-400 mt-2">Earbuds = 0-1, Phone in pocket = 2-5</p>
+                </div>
+            </div>
+            
+             <div class="w-full max-w-md mt-6 px-4">
+                <input type="number" id="batteryLife" class="eco-input text-center text-sm" placeholder="Optional: Device Battery Life (Hours)" inputmode="numeric">
+             </div>
+
+            <div class="mt-8 md:mt-12 w-full flex justify-center pb-8">
+                 <button onclick="calculateAndShowResult()" class="leaf-btn">
+                    View Result <i data-lucide="bar-chart-2" class="ml-2 w-5 h-5"></i>
+                </button>
+            </div>
+            <p id="page3Error" class="text-red-500 mt-4 hidden text-sm font-medium">Please enter valid numbers.</p>
+        </section>
+
+        <!-- PAGE 4: Result & Premium -->
+        <section id="page-4" class="page-section items-center pb-24 md:pb-20">
+            <!-- Header for Result -->
+            <div class="text-center mb-6 mt-4 px-4">
+                <h3 class="text-lg md:text-xl text-gray-600">Hello, <span id="resultUserName" class="font-bold text-gray-900">User</span></h3>
+                <p class="text-sm text-gray-400 mt-1">Analysis for <span id="resultDeviceName" class="font-medium text-green-600">Device</span></p>
+            </div>
+
+            <!-- The Meter -->
+            <div class="relative meter-container flex items-center justify-center mb-8">
+                <!-- SVG Circle -->
+                <svg class="w-full h-full transform -rotate-90" viewBox="0 0 280 280">
+                    <!-- Track -->
+                    <circle cx="140" cy="140" r="120" stroke="#f3f4f6" stroke-width="18" fill="none" />
+                    <!-- Progress -->
+                    <circle id="meterProgress" cx="140" cy="140" r="120" stroke="#4ade80" stroke-width="18" fill="none" 
+                            stroke-linecap="round" stroke-dasharray="754" stroke-dashoffset="754" class="meter-circle"/>
+                </svg>
+                
+                <!-- Center Text -->
+                <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                    <span class="text-gray-400 uppercase tracking-widest text-[10px] font-bold">Exposure Score</span>
+                    <span id="scoreValue" class="text-5xl md:text-6xl font-bold text-gray-800 my-1">0.0</span>
+                    <span id="scoreLabel" class="text-base md:text-lg font-medium px-4 py-1 rounded-full bg-green-100 text-green-700">Safe</span>
+                </div>
+            </div>
+
+            <!-- Analysis Box -->
+            <div id="analysisBox" class="bg-green-50 border border-green-200 p-6 rounded-2xl max-w-2xl w-full text-center mb-10 mx-4 shadow-sm">
+                <h4 class="font-bold text-gray-800 mb-2">Exposure Analysis</h4>
+                <p id="analysisText" class="text-sm text-gray-600 mb-4 leading-relaxed">Your exposure levels are within the safe limit. Keep up the smart usage!</p>
+                
+                <!-- AI Feature: Custom Health Tip -->
+                <div id="aiTipContainer" class="hidden border-t border-green-200 pt-4 mt-4 text-left">
+                    <h5 class="flex items-center gap-2 text-sm font-bold text-green-700 mb-2">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i> Gemini Health Insight
+                    </h5>
+                    <div id="aiTipContent" class="text-sm text-gray-700 italic bg-white p-3 rounded-lg border border-green-100 leading-relaxed"></div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3 mt-4 justify-center">
+                    <button id="generateTipBtn" onclick="generateAIHealthTip()" class="text-xs font-medium bg-white border border-green-300 text-green-700 px-5 py-3 rounded-full hover:bg-green-50 transition flex items-center justify-center gap-2 shadow-sm w-full sm:w-auto">
+                        ✨ Generate Personalized Health Tip
+                    </button>
+
+                    <button id="findAltsBtn" onclick="findEcoAlternatives()" class="text-xs font-medium bg-white border border-teal-300 text-teal-700 px-5 py-3 rounded-full hover:bg-teal-50 transition flex items-center justify-center gap-2 shadow-sm w-full sm:w-auto">
+                        ✨ Find Low-Exposure Alternatives
+                    </button>
+                </div>
+
+                <!-- AI Feature: Alternatives Container -->
+                <div id="aiAltsContainer" class="hidden border-t border-teal-200 pt-4 mt-4 text-left">
+                    <h5 class="flex items-center gap-2 text-sm font-bold text-teal-700 mb-2">
+                        <i data-lucide="shield" class="w-4 h-4"></i> Safer Alternatives
+                    </h5>
+                    <div id="aiAltsContent" class="text-sm text-gray-700 bg-white p-3 rounded-lg border border-teal-100 leading-relaxed"></div>
+                </div>
+            </div>
+
+            <!-- Premium Section -->
+            <div class="w-full max-w-[1200px] px-2">
+                <div class="flex items-center gap-4 mb-8">
+                     <div class="h-[1px] bg-gray-200 flex-grow"></div>
+                     <span class="text-green-600 font-bold uppercase tracking-wider text-xs md:text-sm">Premium Plans</span>
+                     <div class="h-[1px] bg-gray-200 flex-grow"></div>
+                </div>
+
+                <div class="flex flex-wrap justify-center gap-6">
+                    
+                    <!-- 6 Pack -->
+                    <div class="premium-card bg-white p-6 rounded-[24px] shadow-sm border border-gray-100 flex flex-col justify-between">
+                        <div>
+                            <span class="bg-gray-100 text-gray-600 text-[10px] uppercase font-bold px-3 py-1 rounded-full tracking-wide">Starter</span>
+                            <h3 class="text-xl md:text-2xl font-bold mt-4">6 Premium Uses</h3>
+                            <div class="text-3xl font-bold text-green-600 mt-2">₹89</div>
+                            <ul class="mt-4 space-y-3 text-sm text-gray-500 text-left">
+                                <li class="flex gap-2 items-center"><i data-lucide="check" class="w-4 h-4 text-green-500"></i> Detailed frequency analysis</li>
+                                <li class="flex gap-2 items-center"><i data-lucide="check" class="w-4 h-4 text-green-500"></i> Export PDF reports</li>
+                            </ul>
+                        </div>
+                        <button class="w-full mt-6 py-3 rounded-xl border-2 border-green-500 text-green-600 font-bold hover:bg-green-50 transition text-sm md:text-base">Select Pack</button>
+                    </div>
+
+                    <!-- Yearly (Best Value) -->
+                    <div class="premium-card bg-white p-6 rounded-[24px] shadow-lg border-2 border-green-400 flex flex-col justify-between relative overflow-hidden ring-4 ring-green-50/50">
+                        <div class="absolute top-0 right-0 bg-green-500 text-white text-[10px] font-bold px-4 py-1.5 rounded-bl-xl uppercase tracking-wider">Best Value</div>
+                        <div>
+                            <span class="bg-green-100 text-green-700 text-[10px] uppercase font-bold px-3 py-1 rounded-full tracking-wide">Yearly Plan</span>
+                            <h3 class="text-xl md:text-2xl font-bold mt-4">Unlimited Access</h3>
+                            <div class="text-3xl font-bold text-green-600 mt-2">₹399 <span class="text-sm text-gray-400 font-normal">/year</span></div>
+                            <ul class="mt-4 space-y-3 text-sm text-gray-500 text-left">
+                                <li class="flex gap-2 items-center"><i data-lucide="check" class="w-4 h-4 text-green-500"></i> Unlimited calculations</li>
+                                <li class="flex gap-2 items-center"><i data-lucide="check" class="w-4 h-4 text-green-500"></i> Family sharing enabled</li>
+                                <li class="flex gap-2 items-center"><i data-lucide="check" class="w-4 h-4 text-green-500"></i> Priority support</li>
+                            </ul>
+                        </div>
+                        <button class="leaf-btn w-full mt-6 justify-center !w-full !max-w-full text-sm md:text-base">Upgrade to Premium</button>
+                    </div>
+
+                    <!-- Monthly -->
+                    <div class="premium-card bg-white p-6 rounded-[24px] shadow-sm border border-gray-100 flex flex-col justify-between">
+                        <div>
+                            <span class="bg-gray-100 text-gray-600 text-[10px] uppercase font-bold px-3 py-1 rounded-full tracking-wide">Flexible</span>
+                            <h3 class="text-xl md:text-2xl font-bold mt-4">Monthly Plan</h3>
+                            <div class="text-3xl font-bold text-green-600 mt-2">₹99 <span class="text-sm text-gray-400 font-normal">/mo</span></div>
+                            <ul class="mt-4 space-y-3 text-sm text-gray-500 text-left">
+                                <li class="flex gap-2 items-center"><i data-lucide="check" class="w-4 h-4 text-green-500"></i> Cancel anytime</li>
+                                <li class="flex gap-2 items-center"><i data-lucide="check" class="w-4 h-4 text-green-500"></i> Full history tracking</li>
+                            </ul>
+                        </div>
+                        <button class="w-full mt-6 py-3 rounded-xl border-2 border-gray-200 text-gray-600 font-bold hover:border-green-500 hover:text-green-600 transition text-sm md:text-base">Select Monthly</button>
+                    </div>
+
+                </div>
+                
+                <div class="mt-12 text-center pb-8">
+                    <button onclick="window.location.reload()" class="text-gray-400 hover:text-green-600 underline text-sm py-2 px-4">Calculate another device</button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Chat Modal -->
+    <div id="chatModal">
+        <div class="p-4 bg-gradient-to-r from-green-500 to-emerald-500 flex justify-between items-center text-white shrink-0">
+            <div class="flex items-center gap-2">
+                <i data-lucide="bot" class="w-5 h-5"></i>
+                <span class="font-semibold">Radianly AI</span>
+            </div>
+            <button onclick="toggleChat()" class="hover:bg-white/20 rounded-full p-2 transition">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <div id="chatMessages" class="chat-messages">
+            <!-- Messages go here -->
+            <div class="chat-bubble bot">
+                Hi! I'm your sustainability health partner. Ask me about Bluetooth safety, digital wellness, or how to reduce exposure! 🌿
+            </div>
+        </div>
+        <div class="p-3 md:p-4 bg-white border-t border-gray-100 flex gap-2 shrink-0 pb-6 md:pb-4">
+            <input type="text" id="chatInput" placeholder="Ask a question..." 
+                   class="flex-grow bg-gray-100 rounded-full px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-green-400">
+            <button onclick="sendMessage()" class="bg-green-500 text-white w-10 h-10 md:w-auto md:h-auto md:p-2 rounded-full hover:bg-green-600 transition flex items-center justify-center shrink-0">
+                <i data-lucide="send" class="w-4 h-4 md:w-4 md:h-4"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- AI Bot Floating Element -->
+    <button onclick="toggleChat()" class="ai-float hover:scale-105 active:scale-95">
+        <div class="w-8 h-8 rounded-full bg-gradient-to-r from-emerald-400 to-cyan-400 flex items-center justify-center text-white shadow-sm">
+            <i data-lucide="bot" class="w-5 h-5"></i>
+        </div>
+        <div class="text-xs font-medium text-gray-600 italic hidden md:block">
+            "I am your sustainability health AI partner"
+        </div>
+        <!-- Mobile only label -->
+        <span class="md:hidden text-xs font-semibold text-gray-600">AI Helper</span>
+    </button>
+
+    <script>
+        // Initialize Icons
+        lucide.createIcons();
+
+        // Gemini API Configuration
+        const apiKey = "AIzaSyAngRe_gdTdSRhAC9YdJdA-TzEnhb5k3zQ"; // API Key injected by environment
+
+        // State Management
+        const state = {
+            userName: '',
+            device: {
+                name: '',
+                type: '',
+                class: ''
+            },
+            tech: {
+                power: 0,
+                usage: 0,
+                distance: 0,
+                battery: 0
+            },
+            score: 0,
+            exposureStatus: ''
+        };
+
+        // Navigation
+        function goToPage(pageNumber) {
+            // Validation Logic
+            if(pageNumber === 2) {
+                const nameInput = document.getElementById('userName').value.trim();
+                if(!nameInput) {
+                    document.getElementById('nameError').classList.remove('hidden');
+                    return;
+                }
+                state.userName = nameInput;
+            }
+
+            if(pageNumber === 3) {
+                const dName = document.getElementById('deviceName').value.trim();
+                const dType = document.getElementById('deviceType').value;
+                const dClass = document.getElementById('btClass').value;
+                
+                if(!dName || !dType || !dClass) {
+                    document.getElementById('page2Error').classList.remove('hidden');
+                    return;
+                }
+                state.device.name = dName;
+                state.device.type = dType;
+                state.device.class = dClass;
+            }
+
+            // Hide all pages
+            document.querySelectorAll('.page-section').forEach(section => {
+                section.classList.remove('active');
+            });
+
+            // Show target page (small delay for exit animation)
+            setTimeout(() => {
+                const target = document.getElementById(`page-${pageNumber}`);
+                if(target) {
+                    target.classList.add('active');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+            }, 250);
+        }
+
+        // Calculation & Result Logic
+        function calculateAndShowResult() {
+            // Get inputs
+            const power = parseFloat(document.getElementById('btPower').value);
+            const usage = parseFloat(document.getElementById('avgUsage').value);
+            const distance = parseFloat(document.getElementById('distance').value);
+            const battery = document.getElementById('batteryLife').value; // Optional
+
+            if(isNaN(power) || isNaN(usage) || isNaN(distance)) {
+                document.getElementById('page3Error').classList.remove('hidden');
+                return;
+            }
+
+            state.tech.power = power;
+            state.tech.usage = usage;
+            state.tech.distance = distance;
+            state.tech.battery = battery;
+
+            // FORMULA: Score = (Power * Usage) / (Distance + 1)
+            const rawScore = (power * usage) / (distance + 1);
+            state.score = parseFloat(rawScore.toFixed(2));
+
+            // Update UI on Page 4
+            document.getElementById('resultUserName').innerText = state.userName;
+            document.getElementById('resultDeviceName').innerText = state.device.name;
+            document.getElementById('scoreValue').innerText = state.score;
+
+            // Hide AI tip container if previously shown
+            document.getElementById('aiTipContainer').classList.add('hidden');
+            document.getElementById('generateTipBtn').classList.remove('hidden');
+
+            // Hide AI Alts container
+            document.getElementById('aiAltsContainer').classList.add('hidden');
+            document.getElementById('findAltsBtn').classList.remove('hidden');
+
+            updateMeterVisuals(state.score);
+            goToPage(4);
+        }
+
+        function updateMeterVisuals(score) {
+            const circle = document.getElementById('meterProgress');
+            const label = document.getElementById('scoreLabel');
+            const analysisText = document.getElementById('analysisText');
+            
+            const radius = 120;
+            const circumference = 2 * Math.PI * radius; // ~754
+            
+            const maxVisualScore = 15; 
+            const percent = Math.min(score / maxVisualScore, 1);
+            const offset = circumference - (percent * circumference);
+
+            setTimeout(() => {
+                circle.style.strokeDashoffset = offset;
+            }, 500);
+
+            let color = '';
+            let status = '';
+            let message = '';
+            let bgClass = '';
+            let textClass = '';
+
+            if (score <= 2) {
+                // SAFE
+                color = '#4ade80';
+                status = 'SAFE';
+                bgClass = 'bg-green-100';
+                textClass = 'text-green-700';
+                message = "Excellent! Your exposure is minimal. This device usage pattern is considered safe for daily routines.";
+            } else if (score > 2 && score <= 8) {
+                // MID RANGE
+                color = '#facc15';
+                status = 'MID RANGE';
+                bgClass = 'bg-yellow-100';
+                textClass = 'text-yellow-700';
+                message = "Moderate exposure detected. Consider reducing usage duration or increasing distance slightly.";
+            } else {
+                // HARMFUL
+                color = '#ef4444';
+                status = 'HARMFUL';
+                bgClass = 'bg-red-100';
+                textClass = 'text-red-700';
+                message = "High exposure alert. We recommend significantly reducing daily usage or switching to a lower power class device.";
+            }
+
+            state.exposureStatus = status;
+
+            circle.style.stroke = color;
+            label.innerText = status;
+            label.className = `text-lg font-bold px-4 py-1 rounded-full ${bgClass} ${textClass} uppercase tracking-wide`;
+            analysisText.innerText = message;
+        }
+
+        // Add event listeners to remove errors on input
+        document.querySelectorAll('input, select').forEach(el => {
+            el.addEventListener('input', () => {
+                document.querySelectorAll('p[id$="Error"]').forEach(err => err.classList.add('hidden'));
+            });
+        });
+
+        /* --- AI Feature 1: Personalized Health Tip --- */
+        async function generateAIHealthTip() {
+            const btn = document.getElementById('generateTipBtn');
+            const container = document.getElementById('aiTipContainer');
+            const content = document.getElementById('aiTipContent');
+
+            // Show loading state
+            btn.innerHTML = '<div class="w-4 h-4 border-2 border-green-600 border-t-transparent rounded-full animate-spin"></div> Generating...';
+            btn.disabled = true;
+
+            const systemPrompt = "You are a health and technology expert. Given a Bluetooth device, usage time, and exposure score, provide a specific, friendly 2-sentence tip to reduce exposure. Be practical.";
+            const userPrompt = `Device: ${state.device.name} (${state.device.type}). Daily Usage: ${state.tech.usage} hours. Distance: ${state.tech.distance}cm. Exposure Score: ${state.score} (${state.exposureStatus}).`;
+
+            try {
+                const response = await callGemini(systemPrompt, userPrompt);
+                
+                content.innerHTML = marked.parse(response);
+                container.classList.remove('hidden');
+                btn.classList.add('hidden'); // Hide button after success
+            } catch (error) {
+                console.error(error);
+                btn.innerHTML = '⚠️ Error. Try Again';
+                btn.disabled = false;
+            }
+        }
+
+        /* --- AI Feature 3: Auto-fill Device Specs --- */
+        async function autoFillDeviceSpecs() {
+            const deviceName = document.getElementById('deviceName').value.trim();
+            if (!deviceName) {
+                const msg = document.getElementById('autoFillMsg');
+                msg.innerText = "Please type a device name first.";
+                msg.className = "text-xs mt-2 ml-1 text-red-500 block";
+                return;
+            }
+
+            const btn = document.getElementById('autoFillBtn');
+            const msg = document.getElementById('autoFillMsg');
+            
+            btn.innerHTML = '<div class="w-4 h-4 border-2 border-green-600 border-t-transparent rounded-full animate-spin"></div>';
+            btn.disabled = true;
+            msg.classList.add('hidden');
+
+            const systemPrompt = `You are a technical device database. User provides a Bluetooth device name. Return ONLY a raw JSON object (no markdown, no quotes around the JSON block) with these exact keys:
+            "type": String ("Headphones", "Earbuds", "Smartwatch", "Speaker", or "Other"),
+            "class": String ("1", "2", or "3". Most earbuds are "2"),
+            "power": Number (Typical Bluetooth power in dBm, e.g., 4. Return as integer),
+            "battery": Number (Typical battery life in hours)`;
+
+            try {
+                const responseText = await callGemini(systemPrompt, deviceName);
+                const cleanJson = responseText.replace(/```json/gi, '').replace(/```/gi, '').trim();
+                const data = JSON.parse(cleanJson);
+                
+                // Fill Page 2
+                const typeSelect = document.getElementById('deviceType');
+                if (Array.from(typeSelect.options).some(opt => opt.value === data.type)) {
+                    typeSelect.value = data.type;
+                } else {
+                    typeSelect.value = "Other";
+                }
+                
+                const classSelect = document.getElementById('btClass');
+                if (['1', '2', '3'].includes(String(data.class))) {
+                    classSelect.value = String(data.class);
+                }
+
+                // Fill Page 3 (Don't navigate there yet, just pre-fill)
+                if(data.power !== undefined) document.getElementById('btPower').value = data.power;
+                if(data.battery !== undefined) document.getElementById('batteryLife').value = data.battery;
+                
+                // Set default distance estimate based on type
+                const distanceEl = document.getElementById('distance');
+                if (!distanceEl.value) {
+                    if(data.type === 'Earbuds' || data.type === 'Headphones') distanceEl.value = 0.5;
+                    else if(data.type === 'Smartwatch') distanceEl.value = 0;
+                    else if(data.type === 'Speaker') distanceEl.value = 100;
+                }
+
+                msg.innerText = "✨ Specs auto-filled successfully!";
+                msg.className = "text-xs mt-2 ml-1 text-green-600 block";
+            } catch (e) {
+                console.error("Auto-fill failed:", e);
+                msg.innerText = "⚠️ Could not auto-detect specs. Please fill manually.";
+                msg.className = "text-xs mt-2 ml-1 text-orange-500 block";
+            } finally {
+                btn.innerHTML = '✨ Auto-fill';
+                btn.disabled = false;
+            }
+        }
+
+        /* --- AI Feature 4: Eco Alternatives --- */
+        async function findEcoAlternatives() {
+            const btn = document.getElementById('findAltsBtn');
+            const container = document.getElementById('aiAltsContainer');
+            const content = document.getElementById('aiAltsContent');
+
+            btn.innerHTML = '<div class="w-4 h-4 border-2 border-teal-600 border-t-transparent rounded-full animate-spin"></div> Searching...';
+            btn.disabled = true;
+
+            const systemPrompt = "You are an expert in low-EMF and sustainable tech. The user wants to reduce Bluetooth radiation exposure. Suggest 2 specific real-world alternative devices or practical usage habits that emit less radiation than their current setup. Keep it concise, practical, and use markdown bullet points. Do not include a lengthy introduction.";
+            const userPrompt = `Current Device: ${state.device.name} (${state.device.type}, Class ${state.device.class}). Distance from body: ${state.tech.distance}cm. Usage: ${state.tech.usage} hours/day. Exposure Status: ${state.exposureStatus}.`;
+
+            try {
+                const response = await callGemini(systemPrompt, userPrompt);
+                content.innerHTML = marked.parse(response);
+                container.classList.remove('hidden');
+                btn.classList.add('hidden');
+            } catch (error) {
+                console.error(error);
+                btn.innerHTML = '⚠️ Error. Try Again';
+                btn.disabled = false;
+            }
+        }
+
+        /* --- AI Feature 2: Chatbot --- */
+        function toggleChat() {
+            const modal = document.getElementById('chatModal');
+            
+            if (modal.classList.contains('open')) {
+                // Closing
+                modal.classList.remove('open');
+                document.body.style.overflow = 'auto'; // Re-enable scrolling
+            } else {
+                // Opening
+                modal.classList.add('open');
+                if (window.innerWidth < 768) {
+                   document.body.style.overflow = 'hidden'; // Prevent background scrolling on mobile
+                }
+                setTimeout(() => document.getElementById('chatInput').focus(), 100);
+            }
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            if (!message) return;
+
+            // Add User Message
+            appendMessage('user', message);
+            input.value = '';
+
+            // Add Loading Indicator
+            const loadingId = appendLoading();
+
+            const systemPrompt = "You are Radianly's AI partner. Answer questions about Bluetooth safety, digital wellness, device radiation, and sustainable tech habits. Keep answers concise (max 3 sentences) and friendly. Use emojis occasionally.";
+
+            try {
+                const response = await callGemini(systemPrompt, message);
+                removeLoading(loadingId);
+                appendMessage('bot', response);
+            } catch (error) {
+                removeLoading(loadingId);
+                appendMessage('bot', "Sorry, I'm having trouble connecting to the health database right now. Please try again.");
+            }
+        }
+
+        function appendMessage(role, text) {
+            const messagesDiv = document.getElementById('chatMessages');
+            const div = document.createElement('div');
+            div.className = `chat-bubble ${role}`;
+            div.innerHTML = marked.parse(text); // Use marked for markdown formatting
+            messagesDiv.appendChild(div);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function appendLoading() {
+            const messagesDiv = document.getElementById('chatMessages');
+            const id = 'loading-' + Date.now();
+            const div = document.createElement('div');
+            div.id = id;
+            div.className = 'chat-bubble bot';
+            div.innerHTML = `<div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>`;
+            messagesDiv.appendChild(div);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            return id;
+        }
+
+        function removeLoading(id) {
+            const el = document.getElementById(id);
+            if(el) el.remove();
+        }
+
+        document.getElementById('chatInput').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        /* --- Gemini API Helper --- */
+        async function callGemini(systemInstruction, userQuery) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemInstruction }] }
+            };
+
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) throw new Error('API Error');
+
+            const data = await response.json();
+            return data.candidates?.[0]?.content?.parts?.[0]?.text || "No response generated.";
+        }
+
+    </script>
+</body>
+</html>
